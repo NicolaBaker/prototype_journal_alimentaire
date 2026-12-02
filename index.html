@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NutriSnap – Journal alimentaire</title>
+<style>
+    :root {
+        --bg: #F5F6F0;
+        --card: #FFFFFF;
+        --ink: #15251E;
+        --mute: #6B7A72;
+        --line: #E2E6DD;
+        --leaf: #1F7A5C;
+        --leaf-d: #145640;
+        --in: #E8801F;
+        --out: #2F6FDB;
+        --warn: #C2410C;
+        --ok: #1F7A5C;
+        --shell: #DCE0D6;
+    }
+    @media (prefers-color-scheme:dark) {
+        :root {
+            --bg: #101915;
+            --card: #18241F;
+            --ink: #EAF1EC;
+            --mute: #9AAAA0;
+            --line: #25342D;
+            --shell: #0A100D;
+            --leaf: #3DB88C;
+            --leaf-d: #2A9370;
+        }
+    }
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+    body {
+        font-family: "Avenir Next","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+        background: var(--shell);
+        color: var(--ink);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+    .phone {
+        width: 390px;
+        height: 800px;
+        max-height: calc(100vh - 32px);
+        background: var(--bg);
+        border-radius: 36px;
+        border: 8px solid #0d1511;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 20px 50px rgba(0,0,0,.25);
+    }
+    @media(max-width:440px) {
+        body {
+            padding: 0;
+        }
+        .phone {
+            width: 100%;
+            height: 100vh;
+            max-height: none;
+            border-radius: 0;
+            border: 0;
+        }
+    }
+    .status {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 22px 4px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--mute);
+    }
+    main {
+        flex: 1;
+        overflow-y: auto;
+        padding: 8px 18px 18px;
+    }
+    h1 {
+        font-size: 22px;
+        letter-spacing: -.3px;
+    }
+    h2 {
+        font-size: 15px;
+        margin: 18px 0 8px;
+    }
+    .sub {
+        color: var(--mute);
+        font-size: 13px;
+        margin-top: 2px;
+    }
+    .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 14px;
+        margin-top: 12px;
+    }
+    .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+    .num {
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+    }
+    .ring {
+        position: relative;
+        width: 150px;
+        height: 150px;
+        flex: none;
+    }
+    .ring svg {
+        transform: rotate(-90deg);
+    }
+    .ring .mid {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+    }
+    .ring .mid b {
+        font-size: 28px;
+        font-variant-numeric: tabular-nums;
+    }
+    .ring .mid span {
+        font-size: 12px;
+        color: var(--mute);
+    }
+    .legend {
+        display: grid;
+        gap: 10px;
+        font-size: 13px;
+        flex: 1;
+    }
+    .dot {
+        display: inline-block;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        margin-right: 6px;
+    }
+    .bar {
+        height: 8px;
+        background: var(--line);
+        border-radius: 6px;
+        overflow: hidden;
+        margin-top: 4px;
+    }
+    .bar i {
+        display: block;
+        height: 100%;
+        border-radius: 6px;
+    }
+    .meal {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+    }
+    .meal:last-child {
+        border: 0;
+    }
+    .th {
+        display: block;
+        flex: none;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--bg);
+    }
+    .th svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+    .meal .t {
+        flex: 1;
+        min-width: 0;
+    }
+    .meal .t b {
+        display: block;
+        font-size: 14px;
+    }
+    .meal .t span {
+        font-size: 12px;
+        color: var(--mute);
+    }
+    button {
+        font: inherit;
+        cursor: pointer;
+        border: 0;
+        color: inherit;
+        background: none;
+    }
+    button:focus-visible,select:focus-visible,input:focus-visible {
+        outline: 3px solid var(--out);
+        outline-offset: 2px;
+    }
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: var(--leaf);
+        color: #fff;
+        padding: 13px 18px;
+        border-radius: 14px;
+        font-weight: 700;
+        width: 100%;
+        font-size: 15px;
+    }
+    .btn:hover {
+        background: var(--leaf-d);
+    }
+    .btn.ghost {
+        background: transparent;
+        color: var(--leaf);
+        border: 1.5px solid var(--leaf);
+    }
+    .x {
+        color: var(--mute);
+        font-size: 18px;
+        padding: 4px 8px;
+    }
+    .tabs {
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        padding: 8px 6px 14px;
+        border-top: 1px solid var(--line);
+        background: var(--card);
+    }
+    .tabs button {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        font-size: 11px;
+        color: var(--mute);
+        gap: 2px;
+        padding: 4px 10px;
+    }
+    .tabs button .ic {
+        display: flex;
+    }
+    svg.i {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+    .tabs button.on {
+        color: var(--leaf);
+        font-weight: 700;
+    }
+    .tabs .snap {
+        background: var(--leaf);
+        color: #fff;
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        margin-top: -26px;
+        font-size: 24px;
+        justify-content: center;
+        border: 4px solid var(--bg);
+        box-shadow: 0 4px 12px rgba(31,122,92,.4);
+    }
+    .chips {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        padding: 4px 0;
+    }
+    .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 1.5px solid var(--line);
+        border-radius: 20px;
+        padding: 8px 14px;
+        font-size: 13px;
+        white-space: nowrap;
+        background: var(--card);
+    }
+    .chip .th {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+    }
+    .chip.on {
+        border-color: var(--leaf);
+        background: var(--leaf);
+        color: #fff;
+    }
+    .view {
+        position: relative;
+        aspect-ratio: 1/1;
+        border-radius: 20px;
+        background: #2a3530;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .photo,.view svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .box {
+        z-index: 1;
+        position: absolute;
+        border: 2px solid var(--c);
+        border-radius: 8px;
+        background: color-mix(in srgb,var(--c) 14%,transparent);
+    }
+    .box span {
+        position: absolute;
+        top: -1px;
+        left: -1px;
+        background: var(--c);
+        color: #fff;
+        font-size: 10px;
+        padding: 1px 5px;
+        border-radius: 6px 0 6px 0;
+        white-space: nowrap;
+    }
+    .corners:before,.corners:after {
+        content: "";
+        position: absolute;
+        width: 30px;
+        height: 30px;
+        border: 3px solid #fff;
+        opacity: .8;
+        z-index: 2;
+    }
+    .corners:before {
+        top: 14px;
+        left: 14px;
+        border-right: 0;
+        border-bottom: 0;
+    }
+    .corners:after {
+        bottom: 14px;
+        right: 14px;
+        border-left: 0;
+        border-top: 0;
+    }
+    .hint {
+        position: absolute;
+        bottom: 10px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        color: #fff;
+        font-size: 12px;
+        opacity: .85;
+    }
+    .ing {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+    }
+    .ing:last-child {
+        border: 0;
+    }
+    .ing .th {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+    }
+    .ing .t {
+        flex: 1;
+        min-width: 0;
+    }
+    .ing .t b {
+        font-size: 14px;
+        text-transform: capitalize;
+    }
+    .ing .t span {
+        font-size: 12px;
+        color: var(--mute);
+        display: block;
+    }
+    .step {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 0;
+        font-size: 14px;
+        color: var(--mute);
+    }
+    .step.done {
+        color: var(--ink);
+    }
+    .step.act {
+        color: var(--ink);
+        font-weight: 700;
+    }
+    .step .s {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        color: #fff;
+    }
+    .step.done .s {
+        background: var(--ok);
+        border-color: var(--ok);
+    }
+    .step.act .s {
+        border-color: var(--leaf);
+        border-top-color: transparent;
+        animation: sp .8s linear infinite;
+    }
+    @keyframes sp {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+    @media(prefers-reduced-motion:reduce) {
+        .step.act .s {
+            animation: none;
+        }
+    }
+    .badge {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 10px;
+        background: color-mix(in srgb,var(--warn) 15%,transparent);
+        color: var(--warn);
+        margin-left: 6px;
+    }
+    .stepper {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+    .stepper button {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        font-weight: 700;
+    }
+    .stepper span {
+        min-width: 46px;
+        text-align: center;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+    }
+    .bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        height: 150px;
+        margin-top: 10px;
+        position: relative;
+    }
+    .bars .c {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        height: 100%;
+        font-size: 11px;
+        color: var(--mute);
+        gap: 4px;
+    }
+    .bars .c i {
+        width: 100%;
+        border-radius: 6px 6px 0 0;
+        background: var(--in);
+    }
+    .goalline {
+        position: absolute;
+        left: 0;
+        right: 0;
+        border-top: 2px dashed var(--out);
+        font-size: 10px;
+        color: var(--out);
+    }
+    select,input[type=number] {
+        font: inherit;
+        padding: 10px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        width: 100%;
+    }
+    .sw {
+        width: 46px;
+        height: 26px;
+        border-radius: 13px;
+        background: var(--line);
+        position: relative;
+        flex: none;
+    }
+    .sw:after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #fff;
+        transition: left .15s;
+    }
+    .sw.on {
+        background: var(--leaf);
+    }
+    .sw.on:after {
+        left: 23px;
+    }
+    .toast {
+        position: absolute;
+        left: 18px;
+        right: 18px;
+        bottom: 90px;
+        background: var(--ink);
+        color: var(--bg);
+        padding: 12px 14px;
+        border-radius: 12px;
+        font-size: 13px;
+        text-align: center;
+        box-shadow: 0 6px 20px rgba(0,0,0,.3);
+    }
+    .small {
+        font-size: 12px;
+        color: var(--mute);
+    }
+    .net {
+        font-size: 20px;
+        font-weight: 700;
+    }
+</style>
+</head>
+<body>
+<div class="phone" role="application" aria-label="Prototype de l'application">
+  <div class="status"><span id="clock">9:41</span><span>5G ▮▮▮</span></div>
+  <main id="screen"></main>
+  <nav class="tabs" id="tabs" aria-label="Navigation"></nav>
+</div>
+
+<script>
+// Données fictives
+// [kcal/100g, protéines, glucides, lipides] — valeurs approximatives, juste pour la démo
+const DB = {
+    laitue: [15, 1.4, 2.9, .2], carottes: [41, .9, 9.6, .2], tomate: [18, .9, 3.9, .2],
+    concombre: [15, .7, 3.6, .1], maïs: [86, 3.3, 19, 1.4], haricots: [127, 8.7, 22.8, .5],
+    oignon: [40, 1.1, 9.3, .1], bouillon: [15, 1, 1.5, .5], poulet: [165, 31, 0, 3.6],
+    riz: [130, 2.7, 28, .3], brocoli: [34, 2.8, 7, .4], fromage: [350, 25, 1.3, 27], avocat: [160, 2, 8.5, 14.7]
+};
+// box = [x%, y%, largeur%, hauteur%] dans la zone de la photo
+const SCANS = {
+    salade: { name: 'Salade fraîche', bowl: false, items: [
+            { k: 'laitue', g: 80, c: .97, box: [14, 14, 34, 30] }, { k: 'carottes', g: 45, c: .95, box: [52, 16, 28, 26] },
+            { k: 'tomate', g: 60, c: .93, box: [18, 52, 30, 28] }, { k: 'concombre', g: 40, c: .88, box: [52, 48, 26, 22] }, { k: 'maïs', g: 30, c: .76, box: [44, 74, 24, 16] }
+        ] },
+    soupe: { name: 'Soupe aux haricots', bowl: true, items: [
+            { k: 'bouillon', g: 250, c: .91, box: [14, 14, 72, 72] }, { k: 'haricots', g: 70, c: .94, box: [20, 24, 30, 26] },
+            { k: 'carottes', g: 30, c: .9, box: [54, 28, 26, 24] }, { k: 'oignon', g: 25, c: .72, box: [36, 60, 26, 20] }
+        ] },
+    assiette: { name: 'Poulet, riz et brocoli', bowl: false, items: [
+            { k: 'poulet', g: 120, c: .96, box: [12, 16, 40, 36] }, { k: 'riz', g: 150, c: .95, box: [52, 18, 34, 40] }, { k: 'brocoli', g: 90, c: .92, box: [24, 58, 44, 28] }
+        ] }
+};
+// Icônes (SVG)
+const IC = {
+    home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+    camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    chart: '<path d="M4 20V11M10 20V4M16 20v-6M22 20H2"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>'
+};
+const ic = (n, sz = 22) => `<svg class="i" width="${sz}" height="${sz}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+/* ===== Illustrations d'aliments (SVG vectoriel) =====
+   Pour utiliser de vraies photos : placez images/salade.jpg, images/soupe.jpg
+   et images/assiette.jpg à côté de ce fichier. Elles remplacent l'illustration. */
+const COL = {
+    laitue: ['#6FB23F', '#A8D86E', 'leaf'], carottes: ['#EE7B1C', '#F9B25F', 'disc'], tomate: ['#D8321F', '#F2705E', 'disc'],
+    concombre: ['#5E9B3C', '#D3EBAA', 'disc'], 'maïs': ['#F2C230', '#FBE382', 'grain'], haricots: ['#9C5B3A', '#CD8E66', 'bean'],
+    oignon: ['#D9B8DD', '#F4E7F6', 'ring'], bouillon: ['#D79A32', '#EDC370', 'liquid'], poulet: ['#B9763A', '#E2AE70', 'meat'],
+    riz: ['#F4EFE0', '#FFFFFF', 'grain'], brocoli: ['#2B7A38', '#56AE62', 'floret'], fromage: ['#F4C84A', '#FBE08A', 'disc'],
+    avocat: ['#6B8E23', '#C5DB7F', 'disc'], yogourt: ['#FFFDF5', '#E9E0CA', 'liquid'], fraises: ['#D62839', '#F5808D', 'disc'],
+    granola: ['#B07A3C', '#DDB47A', 'grain'], pain: ['#D6A05E', '#F1D6A4', 'meat'], dinde: ['#E3A592', '#F6D5C8', 'meat']
+};
+
+function rng(seed) { let h = 0; for (const c of seed)
+    h = (h * 31 + c.charCodeAt(0)) >>> 0; return () => { h = (h * 1664525 + 1013904223) >>> 0; return h / 4294967296; }; }
+
+function food(k, [x, y, w, h], seed) {
+    const [a, b, t] = COL[k] || ['#999', '#bbb', 'disc'], R = rng(k + seed), cx = x + w / 2, cy = y + h / 2;
+    let o = '';
+    const inEll = () => { const th = R() * 6.283, r = Math.sqrt(R()); return [cx + Math.cos(th) * r * w / 2, cy + Math.sin(th) * r * h / 2]; };
+    if (t === 'liquid') {
+        o = `<ellipse cx="${cx}" cy="${cy}" rx="${w / 2}" ry="${h / 2}" fill="${a}"/><ellipse cx="${cx - w * .06}" cy="${cy - h * .08}" rx="${w * .38}" ry="${h * .36}" fill="${b}" opacity=".6"/><ellipse cx="${cx - w * .2}" cy="${cy - h * .22}" rx="${w * .12}" ry="${h * .06}" fill="#fff" opacity=".35"/>`;
+    }
+    else if (t === 'leaf') {
+        for (let i = 0; i < 9; i++) {
+            const px = x + R() * w, py = y + R() * h;
+            o += `<ellipse cx="${px}" cy="${py}" rx="${w * .24}" ry="${h * .11}" transform="rotate(${R() * 180} ${px} ${py})" fill="${i % 2 ? a : b}" stroke="${i % 2 ? b : a}" stroke-width=".6"/>`;
+        }
+    }
+    else if (t === 'disc') {
+        const r = Math.min(w, h) * .21;
+        for (let i = 0; i < 4; i++) {
+            const ox = x + w * (.27 + .46 * (i % 2)) + R() * 3 - 1.5, oy = y + h * (.27 + .46 * (i >> 1)) + R() * 3 - 1.5;
+            o += `<circle cx="${ox}" cy="${oy}" r="${r}" fill="${a}"/><circle cx="${ox}" cy="${oy}" r="${r * .72}" fill="${b}" opacity=".6"/><circle cx="${ox}" cy="${oy}" r="${r * .22}" fill="${a}" opacity=".5"/>`;
+        }
+    }
+    else if (t === 'grain') {
+        for (let i = 0; i < 40; i++) {
+            const [px, py] = inEll();
+            o += `<ellipse cx="${px}" cy="${py}" rx="1.7" ry=".95" transform="rotate(${R() * 180} ${px} ${py})" fill="${i % 2 ? a : b}"/>`;
+        }
+    }
+    else if (t === 'bean') {
+        for (let i = 0; i < 12; i++) {
+            const [px, py] = inEll();
+            o += `<ellipse cx="${px}" cy="${py}" rx="2.8" ry="1.8" transform="rotate(${R() * 180} ${px} ${py})" fill="${a}"/><ellipse cx="${px - .6}" cy="${py - .5}" rx="1.2" ry=".6" fill="${b}"/>`;
+        }
+    }
+    else if (t === 'ring') {
+        for (let i = 0; i < 2; i++) {
+            const ox = x + w * (.3 + .4 * i), oy = y + h * (.35 + .3 * i), r = Math.min(w, h) * .26;
+            o += `<circle cx="${ox}" cy="${oy}" r="${r}" fill="none" stroke="${a}" stroke-width="2.2"/><circle cx="${ox}" cy="${oy}" r="${r * .55}" fill="none" stroke="${b}" stroke-width="1.4"/>`;
+        }
+    }
+    else if (t === 'floret') {
+        for (let i = 0; i < 3; i++) {
+            const fx = x + w * (.2 + .3 * i), fy = y + h * (.36 + .22 * (i % 2));
+            o += `<rect x="${fx - 1.8}" y="${fy}" width="3.6" height="${h * .3}" rx="1.5" fill="${b}"/>`;
+            for (let j = 0; j < 7; j++)
+                o += `<circle cx="${fx + (R() - .5) * w * .26}" cy="${fy + (R() - .5) * h * .2}" r="${w * .075}" fill="${j % 2 ? a : b}"/>`;
+        }
+    }
+    else {
+        o = `<g transform="rotate(-10 ${cx} ${cy})"><rect x="${x + w * .05}" y="${y + h * .08}" width="${w * .9}" height="${h * .84}" rx="${Math.min(w, h) * .3}" fill="${a}" stroke="${b}" stroke-width="1"/>`;
+        for (let i = 0; i < 3; i++)
+            o += `<path d="M${x + w * (.25 + .25 * i)} ${y + h * .22}l${w * .07} ${h * .56}" stroke="${b}" stroke-width="2" stroke-linecap="round" opacity=".65"/>`;
+        o += '</g>';
+    }
+    return `<g style="filter:drop-shadow(0 .7px .9px rgba(0,0,0,.4))">${o}</g>`;
+}
+const PLATES = {
+    yogourt: { bowl: true, items: [{ k: 'yogourt', box: [14, 14, 72, 72] }, { k: 'fraises', box: [22, 22, 34, 34] }, { k: 'granola', box: [48, 44, 30, 30] }] },
+    sandwich: { bowl: false, items: [{ k: 'pain', box: [12, 50, 76, 28] }, { k: 'laitue', box: [16, 42, 68, 18] }, { k: 'tomate', box: [22, 34, 56, 14] }, { k: 'dinde', box: [18, 28, 64, 14] }, { k: 'pain', box: [12, 18, 76, 28] }] }
+};
+Object.keys(SCANS).forEach(k => PLATES[k] = { bowl: SCANS[k].bowl, items: SCANS[k].items });
+
+function plate(key, items) {
+    const bowl = PLATES[key] && PLATES[key].bowl;
+    const g = items.filter(i => i.box).map((i, n) => food(i.k, i.box, n)).join('');
+    return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustration du repas"><defs><radialGradient id="tb" cx=".5" cy=".4" r=".8"><stop offset="0" stop-color="#8d6d4c"/><stop offset="1" stop-color="#46341f"/></radialGradient></defs><rect width="100" height="100" fill="url(#tb)"/><path d="M0 18H100M0 40H100M0 63H100M0 85H100" stroke="#000" stroke-opacity=".12" stroke-width=".6"/><circle cx="52" cy="54" r="45" fill="#000" opacity=".28"/><circle cx="50" cy="50" r="45" fill="${bowl ? '#c9c1b2' : '#f6f6f1'}"/><circle cx="50" cy="50" r="38" fill="${bowl ? '#ddd5c6' : '#e9e9e2'}"/><circle cx="50" cy="50" r="36.5" fill="${bowl ? '#efe6d4' : '#fbfbf8'}"/>${g}</svg>`;
+}
+const thumb = (key, sz = 44) => `<span class="th" style="width:${sz}px;height:${sz}px">${plate(key, PLATES[key].items)}</span>`;
+const ingThumb = k => `<span class="th" aria-hidden="true"><svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#f1efe8"/>${food(k, [8, 8, 84, 84], 3)}</svg></span>`;
+const COLORS = ['#2F6FDB', '#E8801F', '#1F7A5C', '#B4469B', '#C2410C', '#0E7490'];
+const HIST = [['Lun', 2080], ['Mar', 2310], ['Mer', 1950], ['Jeu', 2240], ['Ven', 2590], ['Sam', 2120]];
+let S = {
+    tab: 'home', view: 'home', pick: 'salade', items: [], scanKey: null, elapsed: 0, step: 0,
+    goal: 2200, exp: 2350, sync: true, os: 'Android', toast: '',
+    meals: [
+        { name: 'Yogourt, fruits et granola', time: '08:10', draw: 'yogourt', kcal: 340, p: 16, c: 52, f: 8 },
+        { name: 'Sandwich au dinde', time: '12:25', draw: 'sandwich', kcal: 520, p: 32, c: 55, f: 18 }
+    ]
+};
+// Utilitaires
+const $ = s => document.querySelector(s);
+const nf = n => Math.round(n).toLocaleString('fr-CA');
+const calc = i => { const d = DB[i.k], f = i.g / 100; return { kcal: d[0] * f, p: d[1] * f, c: d[2] * f, f: d[3] * f }; };
+const sumItems = a => a.reduce((t, i) => { const x = calc(i); return { kcal: t.kcal + x.kcal, p: t.p + x.p, c: t.c + x.c, f: t.f + x.f }; }, { kcal: 0, p: 0, c: 0, f: 0 });
+const dayTotal = () => S.meals.reduce((t, m) => ({ kcal: t.kcal + m.kcal, p: t.p + m.p, c: t.c + m.c, f: t.f + m.f }), { kcal: 0, p: 0, c: 0, f: 0 });
+const go = (v, t) => { S.view = v; if (t)
+    S.tab = t; render(); };
+const toast = m => { S.toast = m; render(); setTimeout(() => { S.toast = ''; render(); }, 2200); };
+
+// Éléments visuels
+function dish(key, items, boxes) {
+    const bx = boxes ? items.map((i, n) => i.box ? `<div class="box" style="--c:${COLORS[n % 6]};left:${i.box[0]}%;top:${i.box[1]}%;width:${i.box[2]}%;height:${i.box[3]}%"><span>${i.k} ${Math.round(i.c * 100)}%</span></div>` : '').join('') : '';
+    return `<div class="view corners">${plate(key, items)}<img class="photo" src="images/${key}.jpg" alt="" onerror="this.remove()">${bx}</div>`;
+}
+
+function ring(v, max) {
+    const r = 62, c = 2 * Math.PI * r, p = Math.min(v / max, 1);
+    return `<div class="ring"><svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true">
+    <circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--line)" stroke-width="14"/>
+    <circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--in)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p)}"/></svg>
+    <div class="mid"><b>${nf(v)}</b><span>kcal consommées</span></div></div>`;
+}
+
+function macro(label, v, max, color) {
+    return `<div><div class="row small"><span>${label}</span><span class="num">${Math.round(v)} g</span></div><div class="bar"><i style="width:${Math.min(v / max * 100, 100)}%;background:${color}"></i></div></div>`;
+}
+
+// Écrans
+function home() {
+    const t = dayTotal(), net = t.kcal - S.exp;
+    return `<h1>Bonjour</h1><p class="sub">Mercredi 2 décembre</p>
+  <div class="card"><div class="row">${ring(t.kcal, S.goal)}
+    <div class="legend">
+      <div><span class="dot" style="background:var(--in)"></span>Apport<br><span class="num">${nf(t.kcal)} / ${nf(S.goal)} kcal</span></div>
+      <div><span class="dot" style="background:var(--out)"></span>Dépense (montre)<br><span class="num">${S.sync ? nf(S.exp) + ' kcal' : 'non synchronisée'}</span></div>
+      <div>Bilan du jour<br><span class="net" style="color:${net > 0 ? 'var(--warn)' : 'var(--ok)'}">${S.sync ? (net > 0 ? '+' : '') + nf(net) + ' kcal' : '—'}</span></div>
+    </div></div></div>
+  <div class="card"><div style="display:grid;gap:10px">${macro('Protéines', t.p, 120, 'var(--out)')}${macro('Glucides', t.c, 280, 'var(--in)')}${macro('Lipides', t.f, 80, 'var(--leaf)')}</div></div>
+  <h2>Repas d'aujourd'hui</h2>
+  <div class="card" style="margin-top:0">${S.meals.length ? S.meals.map((m, i) => `<div class="meal">${thumb(m.draw, 44)}
+    <div class="t"><b>${m.name}</b><span>${m.time} · P ${Math.round(m.p)} g · G ${Math.round(m.c)} g · L ${Math.round(m.f)} g</span></div>
+    <b class="num">${nf(m.kcal)}</b><button class="x" aria-label="Supprimer ${m.name}" onclick="delMeal(${i})">${ic('x', 16)}</button></div>`).join('')
+        : '<p class="small">Aucun repas pour le moment. Prenez une photo pour commencer.</p>'}</div>
+  <div style="margin-top:14px"><button class="btn" onclick="go('capture','scan')">${ic('camera', 20)} Photographier mon repas</button></div>`;
+}
+
+function capture() {
+    const sc = SCANS[S.pick];
+    return `<h1>Nouveau repas</h1><p class="sub">Cadrez votre assiette. Aucun objet de référence requis.</p>
+  <div style="margin-top:14px;position:relative">${dish(S.pick, sc.items, false)}<div class="hint">Étalonnage automatique activé</div></div>
+  <h2>Repas de démonstration</h2>
+  <div class="chips" role="group" aria-label="Choisir un repas fictif">${Object.entries(SCANS).map(([k, v]) => `<button class="chip ${k === S.pick ? 'on' : ''}" onclick="S.pick='${k}';render()">${thumb(k, 24)} ${v.name}</button>`).join('')}</div>
+  <div style="margin-top:14px"><button class="btn" onclick="analyze()">Prendre la photo</button></div>
+  <p class="small" style="margin-top:10px">Prototype : l'analyse est simulée avec des données fictives.</p>`;
+}
+const STEPS = ['Étalonnage automatique de l\'image', 'Détection des ingrédients par l\'IA', 'Calcul du volume et du poids', 'Conversion en calories (tables nutritionnelles)'];
+
+function analyzing() {
+    return `<h1>Analyse en cours</h1><p class="sub">Traitement dans le nuage AWS</p>
+  <div class="card">${STEPS.map((s, i) => `<div class="step ${i < S.step ? 'done' : i === S.step ? 'act' : ''}"><div class="s">${i < S.step ? '✓' : ''}</div>${s}</div>`).join('')}</div>
+  <p class="small" style="margin-top:12px">Temps écoulé : <b class="num">${S.elapsed.toFixed(1)} s</b> (objectif : moins de 5 s)</p>`;
+}
+
+function result() {
+    const sc = SCANS[S.scanKey], t = sumItems(S.items);
+    const avail = Object.keys(DB).filter(k => !S.items.some(i => i.k === k));
+    return `<h1>${sc.name}</h1><p class="sub">${S.items.length} ingrédients détectés · temps d'analyse ${S.elapsed.toFixed(1)} s</p>
+  <div style="margin-top:12px">${dish(S.scanKey, S.items, true)}</div>
+  <div class="card"><div class="row"><div><span class="small">Total estimé</span><div class="net">${nf(t.kcal)} kcal</div><span class="small">± ${nf(t.kcal * .08)} kcal (marge d'erreur)</span></div>
+    <div class="small" style="text-align:right">P ${Math.round(t.p)} g<br>G ${Math.round(t.c)} g<br>L ${Math.round(t.f)} g</div></div></div>
+  <h2>Ingrédients</h2>
+  <div class="card" style="margin-top:0">${S.items.map((i, n) => `<div class="ing">${ingThumb(i.k)}
+    <div class="t"><b>${i.k}${i.c < .8 ? '<span class="badge">À confirmer</span>' : ''}</b><span>${nf(calc(i).kcal)} kcal · confiance ${Math.round(i.c * 100)} %</span></div>
+    <div class="stepper"><button aria-label="Moins" onclick="adj(${n},-10)">−</button><span>${i.g} g</span><button aria-label="Plus" onclick="adj(${n},10)">+</button></div>
+    <button class="x" aria-label="Retirer ${i.k}" onclick="rem(${n})">${ic('x', 16)}</button></div>`).join('') || '<p class="small">Aucun ingrédient.</p>'}</div>
+  ${avail.length ? `<div class="row" style="margin-top:10px;gap:8px"><select id="add" aria-label="Ajouter un ingrédient">${avail.map(k => `<option>${k}</option>`).join('')}</select><button class="btn ghost" style="width:auto;white-space:nowrap" onclick="addIng()">Ajouter</button></div>` : ''}
+  <div style="margin-top:14px;display:grid;gap:8px"><button class="btn" onclick="saveMeal()">Enregistrer dans mon journal</button>
+  <button class="btn ghost" onclick="go('capture','scan')">Reprendre une photo</button></div>`;
+}
+
+function history() {
+    const t = dayTotal(), data = [...HIST, ['Auj.', t.kcal]], max = 3000;
+    const avg = data.reduce((a, d) => a + d[1], 0) / data.length;
+    return `<h1>Historique</h1><p class="sub">Apport calorique des 7 derniers jours</p>
+  <div class="card"><div class="bars">${data.map(d => `<div class="c"><span class="num">${nf(d[1])}</span><i style="height:${d[1] / max * 100 * .8}%;${d[1] > S.goal ? 'background:var(--warn)' : ''}"></i><span>${d[0]}</span></div>`).join('')}
+  <div class="goalline" style="bottom:calc(${S.goal / max * 100 * .8}% + 18px)">objectif ${nf(S.goal)}</div></div></div>
+  <div class="card"><div class="row"><span>Moyenne</span><b class="num">${nf(avg)} kcal / jour</b></div>
+    <div class="row" style="margin-top:8px"><span>Dépense moyenne (montre)</span><b class="num">${S.sync ? '2 380 kcal / jour' : '—'}</b></div>
+    <div class="row" style="margin-top:8px"><span>Jours au-dessus de l'objectif</span><b class="num">${data.filter(d => d[1] > S.goal).length}</b></div></div>
+  <p class="small" style="margin-top:12px">Les jours précédents sont des données fictives.</p>`;
+}
+
+function profile() {
+    return `<h1>Profil et réglages</h1><p class="sub">Alex Tremblay · compte Digital Health</p>
+  <div class="card"><label class="small" for="goal">Objectif calorique quotidien (kcal)</label>
+    <input id="goal" type="number" min="1000" max="5000" step="50" value="${S.goal}" onchange="S.goal=Math.max(1000,+this.value||2200);toast('Objectif mis à jour')"></div>
+  <div class="card"><div class="row"><div><b>Synchroniser la dépense énergétique</b><div class="small">Données de la montre Digital Health</div></div>
+    <button class="sw ${S.sync ? 'on' : ''}" role="switch" aria-checked="${S.sync}" aria-label="Synchroniser" onclick="S.sync=!S.sync;render()"></button></div></div>
+  <div class="card"><b>Confidentialité</b><p class="small" style="margin-top:6px">Vos photos et données de santé sont protégées (LPRPDE, LPRPS). Vous pouvez les supprimer à tout moment.</p></div>`;
+}
+
+// Actions
+function analyze() {
+    S.scanKey = S.pick;
+    S.view = 'analyzing';
+    S.step = 0;
+    S.elapsed = 0;
+    render();
+    const t0 = Date.now();
+    const iv = setInterval(() => { S.elapsed = (Date.now() - t0) / 1000; if (S.view === 'analyzing') {
+        const e = $('#screen b.num');
+        if (e)
+            e.textContent = S.elapsed.toFixed(1) + ' s';
+    } }, 100);
+    const next = () => {
+        if (S.view !== 'analyzing') {
+            clearInterval(iv);
+            return;
+        }
+        if (S.step >= STEPS.length) {
+            clearInterval(iv);
+            S.elapsed = (Date.now() - t0) / 1000;
+            S.items = SCANS[S.scanKey].items.map(i => ({ ...i }));
+            go('result', 'scan');
+            return;
+        }
+        S.step++;
+        render();
+        setTimeout(next, 650);
+    };
+    setTimeout(next, 650);
+}
+
+function adj(n, d) { S.items[n].g = Math.max(5, S.items[n].g + d); render(); }
+
+function rem(n) { S.items.splice(n, 1); render(); }
+
+function addIng() { const k = $('#add').value; S.items.push({ k, g: 50, c: 1, box: null }); render(); }
+
+function saveMeal() {
+    const sc = SCANS[S.scanKey], t = sumItems(S.items), d = new Date();
+    S.meals.push({ name: sc.name, time: d.toTimeString().slice(0, 5), draw: S.scanKey, ...t });
+    go('home', 'home');
+    toast('Repas enregistré dans le journal');
+}
+
+function delMeal(i) { S.meals.splice(i, 1); render(); }
+
+// Rendu
+function render() {
+    const v = S.view, scr = $('#screen');
+    scr.innerHTML = { home, capture, analyzing, result, history, profile }[v]() + (S.toast ? `<div class="toast" role="status">${S.toast}</div>` : '');
+    $('#tabs').innerHTML = [['home', 'home', 'Accueil'], ['scan', 'camera', '', 'snap'], ['hist', 'chart', 'Historique'], ['prof', 'user', 'Profil']]
+        .map(([k, n, l, c]) => `<button class="${c || ''} ${S.tab === k ? 'on' : ''}" aria-label="${l || 'Scanner un repas'}" onclick="tab('${k}')"><span class="ic">${ic(n, k === 'scan' ? 26 : 22)}</span>${l}</button>`).join('');
+    document.querySelectorAll('.phone > .toast').forEach(e => e.remove());
+    const t = $('#screen .toast');
+    if (t)
+        $('.phone').appendChild(t);
+}
+
+function tab(k) {
+    const m = { home: 'home', scan: 'capture', hist: 'history', prof: 'profile' };
+    S.tab = k;
+    S.view = m[k];
+    render();
+    $('#screen').scrollTop = 0;
+}
+$('#clock').textContent = new Date().toTimeString().slice(0, 5);
+render();
+</script>
+</body>
+</html>
